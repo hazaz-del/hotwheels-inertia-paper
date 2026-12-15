@@ -1,0 +1,553 @@
+
+\documentclass[12pt,a4paper]{article}
+
+% ==================================================
+% PACKAGES
+% ==================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{setspace}
+\usepackage{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\geometry{
+    left=3cm,
+    right=2.5cm,
+    top=2.5cm,
+    bottom=2.5cm
+}
+\onehalfspacing
+\graphicspath{{./}}
+
+\sisetup{
+    output-decimal-marker = {.},
+    group-separator = {,},
+    per-mode = symbol
+}
+
+% ==================================================
+% TITLE AND AUTHOR
+% ==================================================
+\title{
+Numerical Simulation of a Hot Wheels Car:
+The Effects of Wheel Mass and Inclination Angle on Its Motion
+}
+
+\author{
+HAYYU ZAKIRAH\\
+\small % Add study program, department, and university here
+}
+
+\date{2026}
+
+\begin{document}
+\maketitle
+
+% ==================================================
+% ABSTRACT
+% ==================================================
+\begin{abstract}
+This study presents a numerical investigation of a Hot Wheels car model moving down an inclined track, focusing on the effects of wheel mass and track inclination angle on its translational and rotational motion. The model considers a constant total vehicle mass of \SI{0.040}{\kilogram}, four solid cylindrical wheels, and a track length of \SI{1.0}{\meter}. The wheel mass is varied from \SI{0.9}{\gram} to \SI{1.3}{\gram}, while the inclination angle is varied between 15$^\circ$, 30$^\circ$, and 45$^\circ$. The equations of motion are first evaluated analytically and then solved numerically using the semi-implicit Euler method. The numerical model also evaluates the translational velocity, angular velocity, kinetic energy, and mechanical energy deviation. The results indicate that increasing the inclination angle substantially increases the acceleration and final velocity while reducing the travel time. For a wheel mass of \SI{0.9}{\gram}, the final velocity increases from approximately \SI{2.204}{\meter\per\second} at 15$^\circ$ to \SI{3.644}{\meter\per\second} at 45$^\circ$, while the travel time decreases from approximately \SI{0.907}{\second} to \SI{0.549}{\second}. At a constant total vehicle mass, increasing the wheel mass from \SI{0.9}{\gram} to \SI{1.3}{\gram} increases the total rotational inertia and slightly reduces the translational performance. A time-step convergence test shows that reducing the integration interval from \SI{0.001}{\second} to \SI{0.00025}{\second} reduces the maximum velocity and travel-time errors from approximately 0.091\% to 0.023\%. The maximum absolute energy deviation at the selected time step is approximately 0.046\%. These findings demonstrate how wheel rotational inertia and track inclination jointly influence the motion of a simplified toy-car model.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Hot Wheels car; rotational inertia; inclined plane; semi-implicit Euler method; numerical simulation; energy conservation.
+
+% ==================================================
+% 1. INTRODUCTION
+% ==================================================
+\section{Introduction}
+
+The motion of a vehicle travelling down an inclined track is governed by the interaction between translational motion and rotational motion. In a wheeled vehicle, gravitational potential energy is converted not only into the translational kinetic energy of the vehicle body but also into the rotational kinetic energy of its wheels. Consequently, the mass distribution of the wheels can influence the acceleration and velocity of the vehicle even when the total vehicle mass remains unchanged. The analysis of a model race car by Coletta and Evans demonstrates the importance of including wheel rotational energy, rolling friction, and air resistance when describing the motion of a gravity-powered vehicle on a track \cite{Coletta2008}.
+
+Rolling motion on an inclined plane has also been investigated using solid and hollow cylinders. Phommarach et al. compared experimental observations with the theoretical model of rolling without slipping and discussed the relationship between mass distribution, acceleration, and mechanical energy \cite{Phommarach2012}. Other studies have used smartphone sensors and video analysis to examine angular motion, acceleration, and friction during rolling \cite{Puttharugsa2016,Wattanayotin2017,Yan2018}. These studies show that the rotational characteristics of an object and the contact condition between the object and the track are important in determining its motion.
+
+The inclination angle is another important parameter. A larger angle increases the component of gravitational force acting parallel to the track. However, the resulting acceleration also depends on the rotational inertia of the rolling object. Research on rolling and slipping has shown that the frictional condition determines whether the no-slip assumption remains valid \cite{Aghamohammadi2011,Maslova2020,Cross2021}. The role of mass distribution in rolling motion has also been discussed in investigations using balls and other everyday objects on inclined tracks \cite{Pendrill2021,DeLuca2021}.
+
+Numerical methods provide an alternative way to investigate the time-dependent behaviour of mechanical systems. The Euler--Cromer method updates velocity before position and has been used to solve physical motion and oscillation problems \cite{Cromer1981,Janah2021}. Numerical integration should nevertheless be evaluated using time-step sensitivity and comparison with analytical results. Geometric numerical integration studies emphasize that the numerical treatment of mechanical systems can affect the behaviour of conserved quantities such as energy \cite{Hairer2003}.
+
+Although rolling motion on an inclined plane has been widely studied, a simplified numerical model that examines both wheel-mass variation and track-angle variation in a toy-car configuration provides a useful way to compare translational performance, rotational effects, and numerical accuracy within one framework. Previous numerical work on cylinders moving along inclined planes also demonstrates the usefulness of computational approaches for examining rolling motion and its velocity-time characteristics \cite{Ocvianti2021}.
+
+Therefore, this study aims to investigate the effects of wheel mass and inclination angle on the motion of a simplified Hot Wheels car model. The analysis focuses on acceleration, final velocity, travel time, angular velocity, energy deviation, and numerical convergence. The total vehicle mass is maintained constant so that the effect of wheel-mass variation can be interpreted primarily as a change in mass distribution and rotational inertia.
+
+% ==================================================
+% 2. THEORETICAL FRAMEWORK
+% ==================================================
+\section{Theoretical Framework}
+
+\subsection{Rolling Motion Without Slipping}
+
+A wheel rolling without slipping undergoes simultaneous translational and rotational motion. The linear velocity of the wheel centre, $v$, is related to its angular velocity, $\omega$, by
+
+\begin{equation}
+v = R\omega,
+\label{eq:rolling_condition}
+\end{equation}
+
+where $R$ is the wheel radius. Differentiating Equation~\ref{eq:rolling_condition} with respect to time gives the relationship between linear acceleration, $a$, and angular acceleration, $\alpha$:
+
+\begin{equation}
+a = R\alpha.
+\label{eq:angular_acceleration}
+\end{equation}
+
+The total kinetic energy of a rolling vehicle consists of translational and rotational contributions. This formulation is commonly used in analyses of rolling bodies and model vehicles \cite{Coletta2008,Pendrill2021}:
+
+\begin{equation}
+E_k = \frac{1}{2}M_{\mathrm{total}}v^2
++ \frac{1}{2}I_{\mathrm{total}}\omega^2,
+\label{eq:kinetic_energy}
+\end{equation}
+
+where $M_{\mathrm{total}}$ is the total mass of the vehicle and $I_{\mathrm{total}}$ is the combined moment of inertia of its wheels.
+
+\subsection{Moment of Inertia of the Wheels}
+
+The wheels are modelled as four identical solid cylinders. The moment of inertia of one solid cylindrical wheel about its central axis is
+
+\begin{equation}
+I_{\mathrm{wheel}} = \frac{1}{2}m_{\mathrm{wheel}}R^2.
+\label{eq:single_wheel_inertia}
+\end{equation}
+
+For four wheels, the total moment of inertia is
+
+\begin{equation}
+I_{\mathrm{total}} = 4I_{\mathrm{wheel}}
+= 2m_{\mathrm{wheel}}R^2.
+\label{eq:total_inertia}
+\end{equation}
+
+The total vehicle mass is kept constant and is expressed as
+
+\begin{equation}
+M_{\mathrm{total}} =
+M_{\mathrm{body}}+4m_{\mathrm{wheel}}.
+\label{eq:total_mass}
+\end{equation}
+
+Thus, an increase in wheel mass is accompanied by a corresponding decrease in body mass. This arrangement isolates the effect of changing the mass distribution while maintaining the same total vehicle mass.
+
+\subsection{Acceleration on an Inclined Plane}
+
+For a vehicle rolling down an inclined plane at an angle $\theta$, the component of gravitational force parallel to the track is $M_{\mathrm{total}}g\sin\theta$. Under the assumption of rolling without slipping, the translational and rotational equations of motion can be combined to obtain
+
+\begin{equation}
+a =
+\frac{g\sin\theta}
+{1+\dfrac{I_{\mathrm{total}}}
+{M_{\mathrm{total}}R^2}},
+\label{eq:acceleration}
+\end{equation}
+
+where $g$ is the gravitational acceleration. Equation~\ref{eq:acceleration} indicates that the acceleration depends on both the inclination angle and the total rotational inertia. A larger inclination angle increases the gravitational component along the track, whereas a larger wheel inertia reduces the translational acceleration.
+
+The minimum coefficient of static friction required to maintain rolling without slipping is estimated from the ratio of the required friction force to the normal force:
+
+\begin{equation}
+\mu_{\min} =
+\frac{I_{\mathrm{total}}}
+{M_{\mathrm{total}}R^2+I_{\mathrm{total}}}
+\tan\theta.
+\label{eq:friction}
+\end{equation}
+
+This quantity represents the minimum friction requirement predicted by the idealized model. It is not a measured coefficient of friction for the actual wheel-track contact.
+
+\subsection{Analytical Velocity and Travel Time}
+
+The vehicle is released from rest and moves along a track of length $L$ under constant acceleration. The analytical final velocity is obtained from the kinematic relation
+
+\begin{equation}
+v_{\mathrm{analytical}} = \sqrt{2aL}.
+\label{eq:velocity}
+\end{equation}
+
+The corresponding travel time is
+
+\begin{equation}
+t_{\mathrm{analytical}} =
+\sqrt{\frac{2L}{a}}.
+\label{eq:time}
+\end{equation}
+
+The final angular velocity and angular acceleration are calculated using
+
+\begin{equation}
+\omega = \frac{v}{R},
+\qquad
+\alpha = \frac{a}{R}.
+\label{eq:angular_quantities}
+\end{equation}
+
+\subsection{Mechanical Energy}
+
+The gravitational potential energy released as the vehicle moves a distance $x$ along the inclined plane is
+
+\begin{equation}
+E_{p,\mathrm{loss}} =
+M_{\mathrm{total}}gx\sin\theta.
+\label{eq:potential_energy}
+\end{equation}
+
+The initial potential energy available over the full track is
+
+\begin{equation}
+E_0 = M_{\mathrm{total}}gL\sin\theta.
+\label{eq:initial_energy}
+\end{equation}
+
+For ideal rolling without slipping and in the absence of dissipative forces, the decrease in gravitational potential energy is converted into translational and rotational kinetic energy. The numerical energy deviation is evaluated using
+
+\begin{equation}
+\varepsilon_E =
+\frac{E_k-E_{p,\mathrm{loss}}}{E_0}
+\times 100\%.
+\label{eq:energy_error}
+\end{equation}
+
+The maximum absolute value of $\varepsilon_E$ is used to assess the energy consistency of the numerical simulation. Studies of rolling motion have similarly used the energy balance between gravitational potential energy and translational and rotational kinetic energy \cite{Phommarach2012,Cross2015}.
+
+% ==================================================
+% 3. METHODOLOGY
+% ==================================================
+\section{Methodology}
+
+\subsection{Simulation Design}
+
+The study uses a numerical simulation of a simplified four-wheel toy car moving down a straight inclined track. The model varies two independent parameters: the inclination angle and the mass of each wheel. Three inclination angles are considered: 15$^\circ$, 30$^\circ$, and 45$^\circ$. The wheel mass is varied among \SI{0.9}{\gram}, \SI{1.1}{\gram}, and \SI{1.3}{\gram}. These combinations produce nine simulation scenarios.
+
+The total vehicle mass is fixed at \SI{0.040}{\kilogram}. Therefore, the body mass changes according to the selected wheel mass. The wheel radius is \SI{0.0055}{\meter}, the track length is \SI{1.0}{\meter}, and the gravitational acceleration is \SI{9.81}{\meter\per\second\squared}. The main simulation uses a time step of \SI{0.00025}{\second}.
+
+\begin{table}[H]
+\centering
+\caption{Parameters used in the numerical simulation.}
+\label{tab:parameters}
+\begin{tabular}{lll}
+\toprule
+Parameter & Symbol & Value \\
+\midrule
+Total vehicle mass & $M_{\mathrm{total}}$ & \SI{0.040}{\kilogram} \\
+Wheel radius & $R$ & \SI{0.0055}{\meter} \\
+Number of wheels & $N$ & 4 \\
+Track length & $L$ & \SI{1.0}{\meter} \\
+Gravitational acceleration & $g$ & \SI{9.81}{\meter\per\second\squared} \\
+Inclination angle & $\theta$ & 15$^\circ$, 30$^\circ$, 45$^\circ$ \\
+Mass of each wheel & $m_{\mathrm{wheel}}$ & 0.9, 1.1, 1.3 g \\
+Main time step & $\Delta t$ & \SI{0.00025}{\second} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Physical Assumptions}
+
+The simulation is based on the following assumptions:
+\begin{enumerate}
+    \item The vehicle is treated as a rigid body with a constant total mass.
+    \item The vehicle has four identical wheels, each modelled as a solid cylinder.
+    \item The wheels roll without slipping, so the relationship $v=R\omega$ is maintained.
+    \item The acceleration is constant for each selected angle and wheel-mass configuration.
+    \item Air resistance, axle friction, rolling resistance, and track deformation are neglected.
+    \item The vehicle starts from rest and moves along a straight track of \SI{1.0}{\meter}.
+\end{enumerate}
+
+These assumptions define an idealized model. The results therefore describe the behaviour predicted by the model rather than a direct experimental measurement of a commercial Hot Wheels vehicle. The importance of friction and the transition between rolling and slipping in real inclined-track experiments has been discussed in previous studies \cite{Yan2018,Maslova2020,Cross2021}.
+
+\subsection{Numerical Integration Using the Semi-Implicit Euler Method}
+
+The motion is simulated using the semi-implicit Euler method, in which velocity is updated before position. For a constant acceleration $a$, the numerical update equations are
+
+\begin{align}
+v_{n+1} &= v_n+a\Delta t_n,
+\label{eq:euler_velocity}\\
+x_{n+1} &= x_n+v_{n+1}\Delta t_n,
+\label{eq:euler_position}\\
+t_{n+1} &= t_n+\Delta t_n.
+\label{eq:euler_time}
+\end{align}
+
+The initial conditions are $x_0=0$, $v_0=0$, and $t_0=0$. The integration continues until the vehicle reaches the end of the track. For the final integration step, the time interval is adjusted so that the calculated final position is exactly equal to $L$. This avoids extending the simulated trajectory beyond the specified track length.
+
+The semi-implicit Euler approach is closely related to the Euler--Cromer method used in numerical studies of physical systems \cite{Cromer1981,Janah2021}. The numerical solution is compared with the analytical velocity and travel time to evaluate its accuracy.
+
+\subsection{Convergence Test and Error Evaluation}
+
+A convergence test is conducted using three time-step values: \SI{0.001}{\second}, \SI{0.0005}{\second}, and \SI{0.00025}{\second}. Each time step is evaluated for all nine combinations of inclination angle and wheel mass, resulting in 27 convergence tests.
+
+The relative errors in final velocity and travel time are calculated as
+
+\begin{equation}
+\varepsilon_v =
+\left|
+\frac{v_{\mathrm{numerical}}-v_{\mathrm{analytical}}}
+{v_{\mathrm{analytical}}}
+\right|\times 100\%,
+\label{eq:velocity_error}
+\end{equation}
+
+and
+
+\begin{equation}
+\varepsilon_t =
+\left|
+\frac{t_{\mathrm{numerical}}-t_{\mathrm{analytical}}}
+{t_{\mathrm{analytical}}}
+\right|\times 100\%.
+\label{eq:time_error}
+\end{equation}
+
+The maximum absolute energy deviation is also recorded for each scenario. The convergence analysis is used to determine whether reducing the time step produces a more accurate numerical approximation.
+
+% ==================================================
+% 4. RESULTS AND DISCUSSION
+% ==================================================
+\section{Results and Discussion}
+
+\subsection{Effect of Wheel Mass and Inclination Angle on Analytical Motion}
+
+The analytical results for the nine simulation scenarios are presented in Table~\ref{tab:analytical_results}. The table includes acceleration, final velocity, travel time, and the minimum static friction coefficient required by the ideal rolling model.
+
+\begin{table}[H]
+\centering
+\caption{Analytical results for all nine simulation scenarios.}
+\label{tab:analytical_results}
+\small
+\begin{tabular}{cccccc}
+\toprule
+$\theta$ & $m_{\mathrm{wheel}}$ & $a$ & $v_{\mathrm{final}}$ & $t$ & $\mu_{\min}$ \\
+($^\circ$) & (g) & (m/s$^2$) & (m/s) & (s) & \\
+\midrule
+15 & 0.9 & 2.430 & 2.204 & 0.907 & 0.01154 \\
+15 & 1.1 & 2.407 & 2.194 & 0.912 & 0.01397 \\
+15 & 1.3 & 2.384 & 2.184 & 0.916 & 0.01635 \\
+30 & 0.9 & 4.694 & 3.064 & 0.653 & 0.02486 \\
+30 & 1.1 & 4.649 & 3.049 & 0.656 & 0.03010 \\
+30 & 1.3 & 4.606 & 3.035 & 0.659 & 0.03524 \\
+45 & 0.9 & 6.638 & 3.644 & 0.549 & 0.04306 \\
+45 & 1.1 & 6.575 & 3.626 & 0.552 & 0.05213 \\
+45 & 1.3 & 6.513 & 3.609 & 0.554 & 0.06103 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The results show that the inclination angle has a strong influence on the vehicle's acceleration. At a wheel mass of \SI{0.9}{\gram}, increasing the angle from 15$^\circ$ to 45$^\circ$ increases the acceleration from approximately \SI{2.430}{\meter\per\second\squared} to \SI{6.638}{\meter\per\second\squared}. This corresponds to an increase of approximately 173.2\%. The increase occurs because the component of gravitational force parallel to the track becomes larger as the inclination angle increases.
+
+The final velocity also increases with the inclination angle. For the same wheel mass, the final velocity increases from approximately \SI{2.204}{\meter\per\second} at 15$^\circ$ to \SI{3.644}{\meter\per\second} at 45$^\circ$. In contrast, the travel time decreases from approximately \SI{0.907}{\second} to \SI{0.549}{\second}. This result follows from the greater acceleration produced by the steeper track.
+
+The wheel-mass variation produces a smaller but consistent effect. At each inclination angle, increasing the wheel mass from \SI{0.9}{\gram} to \SI{1.3}{\gram} increases the total moment of inertia. Because the total vehicle mass remains fixed, the greater rotational inertia reduces the portion of the gravitational input that contributes to translational acceleration. The acceleration decreases by approximately 1.88\%, the final velocity decreases by approximately 0.94\%, and the travel time increases by approximately 0.95\%.
+
+This behaviour is consistent with the general mechanics of rolling bodies: part of the available gravitational energy is converted into rotational kinetic energy, and the amount depends on the moment of inertia \cite{Coletta2008,Phommarach2012,Pendrill2021}. The result also emphasizes that the distribution of mass within a rolling object can be more informative than total mass alone.
+
+\subsection{Effect of Wheel Mass on Acceleration}
+
+Figure~\ref{fig:acceleration_mass} presents the relationship between wheel mass and acceleration. The acceleration decreases as the wheel mass increases for all three inclination angles. The trend is consistent with Equation~\ref{eq:acceleration}, since increasing wheel mass increases the total rotational inertia.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{grafik_1_percepatan_vs_massa.png}
+\caption{Effect of wheel mass on vehicle acceleration at different inclination angles.}
+\label{fig:acceleration_mass}
+\end{figure}
+
+The difference in acceleration between wheel-mass configurations is relatively small compared with the difference caused by changing the inclination angle. This indicates that, within the selected parameter range, the track angle is the dominant factor affecting the translational acceleration. Nevertheless, the consistent decrease in acceleration confirms that wheel inertia cannot be ignored when modelling a vehicle with rotating wheels.
+
+\subsection{Effect of Inclination Angle on Final Velocity}
+
+The effect of inclination angle on final velocity is shown in Figure~\ref{fig:velocity_angle}. For each wheel-mass configuration, the final velocity increases as the track becomes steeper. This is expected because a larger angle increases the gravitational force component acting along the track and therefore increases the acceleration.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{grafik_2_kecepatan_akhir_vs_sudut.png}
+\caption{Final velocity as a function of inclination angle for different wheel masses.}
+\label{fig:velocity_angle}
+\end{figure}
+
+Although the three wheel-mass configurations produce different final velocities, their values remain relatively close. The \SI{0.9}{\gram} wheel configuration consistently produces the highest final velocity, while the \SI{1.3}{\gram} configuration produces the lowest. This ordering is explained by the difference in rotational inertia.
+
+\subsection{Velocity--Time Characteristics}
+
+The velocity-time curves obtained from the numerical simulation are presented in Figure~\ref{fig:velocity_time}. The velocity increases throughout the motion because the model assumes a constant positive acceleration for each scenario. A steeper track produces a greater slope in the velocity-time curve, indicating a larger acceleration.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{grafik_3_kecepatan_vs_waktu.png}
+\caption{Numerical velocity-time characteristics for the simulated configurations.}
+\label{fig:velocity_time}
+\end{figure}
+
+The curves also show that the vehicle reaches the end of the track sooner at higher inclination angles. This agrees with the analytical travel-time results in Table~\ref{tab:analytical_results}. The small differences between wheel-mass configurations are caused by their different rotational inertia values.
+
+\subsection{Mechanical Energy Deviation}
+
+The maximum energy deviation obtained from the simulation is shown in Figure~\ref{fig:energy_error}. For the selected main time step of \SI{0.00025}{\second}, the maximum absolute energy deviation across the nine scenarios ranges from approximately 0.0273\% to 0.0455\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{grafik_4_galat_energi.png}
+\caption{Mechanical energy deviation during the numerical simulation.}
+\label{fig:energy_error}
+\end{figure}
+
+The small energy deviation indicates that the numerical solution maintains a close balance between the gravitational potential energy released and the sum of translational and rotational kinetic energy. The deviation is numerical and is not evidence of physical energy dissipation, because air resistance, rolling resistance, and axle friction are excluded from the model. Experimental studies of rolling motion have also used mechanical-energy comparisons to evaluate the ideal rolling condition \cite{Phommarach2012,Cross2015}.
+
+\subsection{Numerical Convergence Analysis}
+
+The convergence test evaluates the influence of the integration time step on the numerical results. The average and maximum errors across the nine scenarios are summarized in Table~\ref{tab:convergence}.
+
+\begin{table}[H]
+\centering
+\caption{Summary of numerical errors for different time steps.}
+\label{tab:convergence}
+\small
+\begin{tabular}{ccccc}
+\toprule
+$\Delta t$ (s) &
+Mean velocity/time error (\%) &
+Maximum velocity/time error (\%) &
+Mean energy error (\%) &
+Maximum energy error (\%) \\
+\midrule
+0.00100 & 0.073865 & 0.091009 & 0.147674 & 0.181936 \\
+0.00050 & 0.036945 & 0.045526 & 0.073876 & 0.091032 \\
+0.00025 & 0.018476 & 0.022769 & 0.036948 & 0.045533 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The results demonstrate that reducing the time step improves the accuracy of the numerical solution. When the time step is reduced from \SI{0.001}{\second} to \SI{0.0005}{\second}, the maximum velocity and travel-time error decreases from approximately 0.0910\% to 0.0455\%. A further reduction to \SI{0.00025}{\second} decreases the maximum error to approximately 0.0228\%. The maximum energy deviation also decreases from approximately 0.1819\% to 0.0455\% over the same time-step range.
+
+The approximately twofold reduction in the velocity and time errors whenever the time step is halved is consistent with the first-order global accuracy expected from an Euler-type integration scheme. This trend supports the use of \SI{0.00025}{\second} as the main integration interval because it provides the smallest error among the tested time steps while retaining a manageable simulation size. The convergence behaviour is consistent with the general numerical properties discussed in studies of Euler-type and geometric integration methods \cite{Cromer1981,Hairer2003,Janah2021}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{grafik_5_konvergensi.png}
+\caption{Convergence behaviour for different numerical integration time steps.}
+\label{fig:convergence}
+\end{figure}
+
+\subsection{Model Limitations}
+
+The results should be interpreted within the assumptions of the numerical model. First, the wheels are treated as solid cylinders, whereas the actual mass distribution of commercial toy-car wheels may differ. Second, the model assumes pure rolling without slipping and does not include a measured wheel-track friction coefficient. The calculated $\mu_{\min}$ values therefore represent theoretical requirements rather than experimental measurements. Third, air resistance, axle friction, rolling resistance, and deformation of the track or wheels are neglected.
+
+These simplifications are useful for isolating the effects of wheel rotational inertia and inclination angle. However, they also mean that the simulated travel times and velocities should not be treated as exact predictions of a real Hot Wheels car. Previous experimental investigations have shown that rolling friction and slipping can affect the observed motion on inclined tracks \cite{Yan2018,Maslova2020,Cross2021}. Future work may incorporate measured wheel geometry, actual mass distribution, and experimentally determined friction parameters to improve the model.
+
+% ==================================================
+% 5. CONCLUSION
+% ==================================================
+\section{Conclusion}
+
+This study investigated the effects of wheel mass and inclination angle on the motion of a simplified Hot Wheels car using analytical calculations and a semi-implicit Euler numerical simulation. The model considered a constant total vehicle mass of \SI{0.040}{\kilogram}, four solid cylindrical wheels, and a \SI{1.0}{\meter} inclined track.
+
+The results show that increasing the inclination angle from 15$^\circ$ to 45$^\circ$ increases the vehicle acceleration and final velocity while reducing the travel time. For a wheel mass of \SI{0.9}{\gram}, the analytical acceleration increases from approximately \SI{2.430}{\meter\per\second\squared} to \SI{6.638}{\meter\per\second\squared}, while the final velocity increases from approximately \SI{2.204}{\meter\per\second} to \SI{3.644}{\meter\per\second}. The corresponding travel time decreases from approximately \SI{0.907}{\second} to \SI{0.549}{\second}.
+
+Increasing the wheel mass from \SI{0.9}{\gram} to \SI{1.3}{\gram} while maintaining the total vehicle mass reduces acceleration by approximately 1.88\% and final velocity by approximately 0.94\%. This occurs because the heavier wheels increase the total rotational inertia, reducing the translational acceleration predicted by the rolling model.
+
+The numerical simulation also demonstrates good agreement with the analytical solution. At a time step of \SI{0.00025}{\second}, the maximum relative error in final velocity and travel time is approximately 0.0228\%, while the maximum absolute energy deviation is approximately 0.0455\%. The convergence test confirms that reducing the time step improves numerical accuracy.
+
+Overall, the inclination angle has a stronger influence on the vehicle's translational performance than the selected wheel-mass variation. However, wheel rotational inertia remains an important parameter and should be included in a physically meaningful model of a wheeled vehicle. Further studies should incorporate experimental measurements and more realistic wheel-track interaction effects.
+
+% ==================================================
+% REFERENCES
+% ==================================================
+\begin{thebibliography}{99}
+
+\bibitem{Coletta2008}
+V. P. Coletta and J. Evans,
+``Analysis of a model race car,''
+\textit{American Journal of Physics}, vol. 76, no. 10, pp. 903--907, 2008.
+doi: \href{https://doi.org/10.1119/1.2955793}{10.1119/1.2955793}.
+
+\bibitem{Phommarach2012}
+S. Phommarach, P. Wattanakasiwich, and I. Johnston,
+``Video analysis of rolling cylinders,''
+\textit{Physics Education}, vol. 47, no. 2, pp. 189--196, 2012.
+doi: \href{https://doi.org/10.1088/0031-9120/47/2/189}{10.1088/0031-9120/47/2/189}.
+
+\bibitem{Aghamohammadi2011}
+C. Aghamohammadi and A. Aghamohammadi,
+``Slipping and rolling on an inclined plane,''
+\textit{European Journal of Physics}, vol. 32, no. 4, pp. 1049--1057, 2011.
+doi: \href{https://doi.org/10.1088/0143-0807/32/4/017}{10.1088/0143-0807/32/4/017}.
+
+\bibitem{Puttharugsa2016}
+C. Puttharugsa, S. Khemmani, P. Utayarat, and W. Luangtip,
+``Investigation of the rolling motion of a hollow cylinder using a smartphone,''
+\textit{European Journal of Physics}, vol. 37, no. 5, 055004, 2016.
+doi: \href{https://doi.org/10.1088/0143-0807/37/5/055004}{10.1088/0143-0807/37/5/055004}.
+
+\bibitem{Wattanayotin2017}
+P. Wattanayotin, C. Puttharugsa, and S. Khemmani,
+``Investigation of the rolling motion of a hollow cylinder using a smartphone's digital compass,''
+\textit{Physics Education}, vol. 52, no. 4, 045009, 2017.
+doi: \href{https://doi.org/10.1088/1361-6552/aa6a0a}{10.1088/1361-6552/aa6a0a}.
+
+\bibitem{Yan2018}
+Z. Yan, H. Xia, Y. Lan, and J. Xiao,
+``Variation of the friction coefficient for a cylinder rolling down an inclined board,''
+\textit{Physics Education}, vol. 53, no. 1, 015011, 2018.
+doi: \href{https://doi.org/10.1088/1361-6552/aa8974}{10.1088/1361-6552/aa8974}.
+
+\bibitem{Maslova2020}
+K. Maslova, V. L. B. de Jesus, and D. G. G. Sasaki,
+``Understanding the effect of rolling friction in the inclined track experiment,''
+\textit{Physics Education}, vol. 55, no. 5, 055010, 2020.
+doi: \href{https://doi.org/10.1088/1361-6552/ab9217}{10.1088/1361-6552/ab9217}.
+
+\bibitem{Pendrill2021}
+A.-M. Pendrill,
+``Balls rolling down a playground slide: What factors influence their motion?''
+\textit{Physics Education}, vol. 56, no. 1, 015005, 2021.
+doi: \href{https://doi.org/10.1088/1361-6552/abbb5a}{10.1088/1361-6552/abbb5a}.
+
+\bibitem{Cross2015}
+R. Cross,
+``Rolling to a stop down an inclined plane,''
+\textit{European Journal of Physics}, vol. 36, no. 6, 065047, 2015.
+doi: \href{https://doi.org/10.1088/0143-0807/36/6/065047}{10.1088/0143-0807/36/6/065047}.
+
+\bibitem{Cross2021}
+R. Cross,
+``Acceleration of a ball down an inclined plane,''
+\textit{Physics Education}, vol. 56, no. 3, 035017, 2021.
+doi: \href{https://doi.org/10.1088/1361-6552/abe4ac}{10.1088/1361-6552/abe4ac}.
+
+\bibitem{Ocvianti2021}
+M. A. Ocvianti, Y. Pramudya, and M. I. Sukarelawan,
+``Numerical study of motion of a cylinder filled with water on an inclined plane using Scilab,''
+\textit{Jurnal Fisika dan Aplikasinya}, vol. 17, no. 3, pp. 84--88, 2021.
+doi: \href{https://doi.org/10.12962/j24604682.v17i3.8853}{10.12962/j24604682.v17i3.8853}.
+
+\bibitem{DeLuca2021}
+R. De Luca,
+``Oscillation of a balanced hollow cylinder on an inclined plane,''
+\textit{American Journal of Physics}, vol. 89, no. 7, pp. 677--682, 2021.
+doi: \href{https://doi.org/10.1119/10.0003797}{10.1119/10.0003797}.
+
+\bibitem{Cromer1981}
+A. Cromer,
+``Stable solutions using the Euler approximation,''
+\textit{American Journal of Physics}, vol. 49, no. 5, pp. 455--459, 1981.
+doi: \href{https://doi.org/10.1119/1.12478}{10.1119/1.12478}.
+
+\bibitem{Janah2021}
+N. M. Janah, F. Falah, R. Ratnawati, Ishafit, and W. S. B. Dwandaru,
+``Comparison of Euler and Euler-Cromer numerical methods for undamped and damped spring oscillation,''
+\textit{Indonesian Review of Physics}, vol. 4, no. 2, pp. 46--54, 2021.
+doi: \href{https://doi.org/10.12928/irip.v4i2.4803}{10.12928/irip.v4i2.4803}.
+
+\bibitem{Hairer2003}
+E. Hairer, C. Lubich, and G. Wanner,
+``Geometric numerical integration illustrated by the Störmer--Verlet method,''
+\textit{Acta Numerica}, vol. 12, pp. 399--450, 2003.
+doi: \href{https://doi.org/10.1017/S0962492902000144}{10.1017/S0962492902000144}.
+
+\end{thebibliography}
+
+\end{document}
